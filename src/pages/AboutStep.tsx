@@ -8,20 +8,13 @@ import {
   validatePhone,
 } from '../domain/validation'
 import type { OnboardingDraft } from '../domain/draft'
+import { todayIso } from '../domain/dates'
 import { ROUTE_PATHS } from '../routing/routes'
 import { useOnboarding } from '../state/onboardingContext'
 
 interface FieldError {
   fieldId: string
   message: string
-}
-
-/** Today's date as YYYY-MM-DD, in the user's time zone. */
-function todayIso(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
 }
 
 /**

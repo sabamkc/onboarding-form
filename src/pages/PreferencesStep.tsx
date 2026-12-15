@@ -12,6 +12,13 @@ import {
   StepActions,
   Switch,
 } from '@sabamkc/ui'
+import {
+  CONTACT_OPTIONS,
+  INTEREST_OPTIONS,
+  LANGUAGE_OPTIONS,
+  TOOL_OPTIONS,
+  formatBudget,
+} from '../domain/choices'
 import { isContactMethod, isLanguage, type OnboardingDraft } from '../domain/draft'
 import {
   validateBudget,
@@ -25,41 +32,6 @@ import { useOnboarding } from '../state/onboardingContext'
 interface FieldError {
   fieldId: string
   message: string
-}
-
-const CONTACT_OPTIONS = [
-  { value: 'email', label: 'Email' },
-  { value: 'phone', label: 'Phone' },
-  { value: 'post', label: 'Post' },
-]
-
-const INTEREST_OPTIONS = [
-  { value: 'design', label: 'Design' },
-  { value: 'development', label: 'Development' },
-  { value: 'marketing', label: 'Marketing' },
-]
-
-const TOOL_OPTIONS = [
-  { value: 'figma', label: 'Figma' },
-  { value: 'vscode', label: 'VS Code' },
-  { value: 'github', label: 'GitHub' },
-]
-
-const LANGUAGE_OPTIONS = [
-  { value: 'en', label: 'English' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'es', label: 'Spanish' },
-]
-
-const CURRENCY = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-})
-
-function formatUsd(value: number): string {
-  return CURRENCY.format(value)
 }
 
 /**
@@ -212,7 +184,7 @@ export function PreferencesStep() {
         max={1000}
         step={10}
         value={draft.budget}
-        format={formatUsd}
+        format={formatBudget}
         onChange={(value) => update({ budget: value })}
         error={fieldError('budget')}
       />
