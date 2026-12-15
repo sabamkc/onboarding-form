@@ -1,6 +1,6 @@
-/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+import { configDefaults } from 'vitest/config'
 
 /**
  * In development, Vite puts its CSS into the page as inline <style> elements, and the
@@ -18,10 +18,14 @@ const developmentWithoutCsp: Plugin = {
 }
 
 // Vitest runs the component tests in jsdom, a simulated browser DOM.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // GitHub Pages serves the app under /onboarding-form/. Vitest runs at the root.
+  base: mode === 'test' ? '/' : '/onboarding-form/',
   plugins: [react(), developmentWithoutCsp],
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // The end-to-end tests run under Playwright, not Vitest.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
-})
+}))
