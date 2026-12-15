@@ -1,0 +1,7 @@
+# Every change needs review from the code owners listed here.
+# Add more owners as the team grows.
+*               @sabamkc
+
+# Pipelines and dependency policy are high-risk. Keep them under explicit ownership.
+/.github/       @sabamkc
+/docs/adr/      @sabamkc
