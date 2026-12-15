@@ -1,11 +1,11 @@
+import { isContactMethod, isLanguage, isValidBudget } from './draft'
+
 /** Field name -> message. A missing or undefined entry means the field is valid. */
 export type FieldErrors = Partial<Record<string, string>>
 
 /** The largest ID document the form accepts: 5 MB. */
 export const MAX_ID_BYTES = 5 * 1024 * 1024
 
-const CONTACT_METHODS: readonly string[] = ['email', 'phone', 'post']
-const LANGUAGES: readonly string[] = ['en', 'fr', 'de', 'es']
 const ID_TYPES: readonly string[] = ['application/pdf', 'image/jpeg', 'image/png']
 
 /** Letters, marks (for accents written as separate characters), spaces, apostrophes and hyphens. */
@@ -114,22 +114,19 @@ export function validateDateOfBirth(value: string, today: string): string | unde
 
 export function validateContactMethod(value: string): string | undefined {
   if (value === '') return 'Contact method is required.'
-  return CONTACT_METHODS.includes(value)
-    ? undefined
-    : 'Contact method must be email, phone or post.'
+  return isContactMethod(value) ? undefined : 'Contact method must be email, phone or post.'
 }
 
 export function validateLanguage(value: string): string | undefined {
   if (value === '') return 'Language is required.'
-  return LANGUAGES.includes(value)
-    ? undefined
-    : 'Language must be English, French, German or Spanish.'
+  return isLanguage(value) ? undefined : 'Language must be English, French, German or Spanish.'
 }
 
 /** A whole number from 0 to 1000 in steps of 10. */
 export function validateBudget(value: number): string | undefined {
-  const valid = Number.isInteger(value) && value >= 0 && value <= 1000 && value % 10 === 0
-  return valid ? undefined : 'Budget must be a whole number from 0 to 1000, in steps of 10.'
+  return isValidBudget(value)
+    ? undefined
+    : 'Budget must be a whole number from 0 to 1000, in steps of 10.'
 }
 
 /**
