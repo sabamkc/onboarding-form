@@ -57,6 +57,8 @@ describe('App', () => {
     ['/review', 'Review your details - Customer onboarding'],
     ['/success', 'Submitted - Customer onboarding'],
   ])('sets the document title for %s', (path, title) => {
+    // Without the submitted flag, /success redirects, so the flag is set for every path.
+    markSubmitted(window.sessionStorage)
     goTo(path)
 
     render(<App />)
