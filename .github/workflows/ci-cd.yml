@@ -1,0 +1,107 @@
+name: CI and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default. Each job requests only what it needs.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    # Required status check for the main branch. Keep this job name in sync with branch protection.
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install exact dependencies from the lockfile
+        run: npm ci
+
+      - name: Audit dependencies for moderate or higher advisories
+        run: npm audit --audit-level=moderate
+
+      - name: Format, lint, typecheck, test with coverage, and build
+        run: npm run check
+
+      - name: Confirm the built page has its CSP, app root and deep-link fallback
+        # Fails the job if the policy, the mount point or the 404 fallback is missing from what
+        # would be deployed.
+        run: |
+          grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
+          grep -q 'id="root"' dist/index.html
+          test -f dist/404.html
+
+      - name: Package the verified build for Pages
+        # Only the output of this verified build is deployed. The deploy job runs no npm code.
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  e2e:
+    # Browser tests of the production build, in Chromium, Firefox and WebKit. They run beside
+    # verify, and deploy waits for both.
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install exact dependencies from the lockfile
+        run: npm ci
+
+      - name: Install the browsers and their system libraries
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run the end-to-end tests
+        run: npm run e2e
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [verify, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      # Deploys the artifact uploaded by the verify job. No checkout and no npm run here,
+      # so no dependency install scripts execute while the OIDC token is available.
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
